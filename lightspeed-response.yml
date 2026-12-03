@@ -1,11 +1,12 @@
-- name: PLAY 1 Copy files/httpd.conf to httpd.conf location and restart httpd service
+---
+- name: Copy files/httpd.conf to httpd.conf location and restart httpd service
   hosts: dataylor-demo123.shadowman.dev
   tasks:
-    - name: TASK 1 Copy files/httpd.conf to httpd.conf location
+    - name: Copy httpd.conf file
       ansible.builtin.copy:
         src: files/httpd.conf
         dest: /etc/httpd/conf/httpd.conf
-    - name: TASK 2 Restart httpd service
+    - name: Restart httpd service
       ansible.builtin.service:
         name: httpd
         state: restarted
