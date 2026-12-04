@@ -1,12 +1,7 @@
 ---
-- name: Copy files/httpd.conf to httpd.conf location and restart httpd service
-  hosts: dataylor-demo123.shadowman.dev
+- name: Fail
+  hosts: localhost
   tasks:
-    - name: Copy httpd.conf file
-      ansible.builtin.copy:
-        src: files/httpd.conf
-        dest: /etc/httpd/conf/httpd.conf
-    - name: Restart httpd service
-      ansible.builtin.service:
-        name: httpd
-        state: restarted
+    - name: Fail
+      ansible.builtin.fail:
+        msg: "Fail"
