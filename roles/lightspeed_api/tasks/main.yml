@@ -10,6 +10,7 @@
     body:
       text: "{{ lightspeed_prompt }} on host {{ vm_name }}"
   register: response
+  no_log: true
 
 - name: Display API response
   ansible.builtin.debug:
