@@ -23,6 +23,7 @@
     status_code: 200
     timeout: 60
   register: response
+  no_log: true
 
 - name: Set AI Response
   ansible.builtin.set_fact:

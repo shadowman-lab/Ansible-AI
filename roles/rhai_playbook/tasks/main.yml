@@ -22,6 +22,11 @@
     status_code: 200
     timeout: 60
   register: responseplaybook
+  no_log: true
+
+- name: Debug response
+  ansible.builtin.debug:
+    msg: "{{ responseplaybook.json }}"
 
 - name: Sync with Gitrepo
   ansible.builtin.git:
