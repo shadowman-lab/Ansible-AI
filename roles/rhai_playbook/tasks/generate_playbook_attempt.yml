@@ -17,6 +17,7 @@
         - Use fully qualified collection names (FQCN) for every module, e.g. ansible.builtin.copy, ansible.builtin.service.
         - Only use parameters that are part of that module's official, documented argument list. Do not invent or guess parameter names.
         - Do not set a remote_user or become_user.
+        - Output the playbook exactly once. Do not repeat it, and do not add any further sections, headings, or responses after it.
 
         ### Example of the exact style and parameter usage expected:
         - name: Example remediation
@@ -51,12 +52,15 @@
   ansible.builtin.debug:
     msg: "{{ responseplaybook.json }}"
 
-- name: "Strip markdown fences and any leading prose from the AI response (attempt {{ attempt_number }})"
+- name: "Extract fenced ```yaml code blocks from the AI response, if present (attempt {{ attempt_number }})"
+  ansible.builtin.set_fact:
+    rhai_fenced_blocks: "{{ responseplaybook.json.choices[0].text | regex_findall('(?s)```ya?ml\\s*\\n?(.*?)```') }}"
+
+- name: "Strip markdown fences and any leading/trailing prose from the AI response (attempt {{ attempt_number }})"
   ansible.builtin.set_fact:
     extracted_playbook: >-
-      {{ responseplaybook.json.choices[0].text
-         | regex_replace('```ya?ml', '')
-         | regex_replace('```', '')
+      {{ (rhai_fenced_blocks[0] if (rhai_fenced_blocks | length) > 0 else responseplaybook.json.choices[0].text)
+         | regex_replace('(?s)\n#+\s*Response:?.*$', '')
          | regex_search('(?s)(?:^|\n)(?:---|- name:|- hosts:).*')
          | default('', true)
          | trim }}
