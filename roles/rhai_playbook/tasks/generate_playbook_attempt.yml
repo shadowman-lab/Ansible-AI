@@ -66,7 +66,7 @@
 
 - name: "Decide whether to retry (attempt {{ attempt_number }})"
   ansible.builtin.set_fact:
-    rhai_should_retry: "{{ syntax_check.rc != 0 and (attempt_number | int) < (rhai_max_attempts | default(3) | int) }}"
+    rhai_should_retry: "{{ syntax_check.rc != 0 and (attempt_number | int) < (rhai_max_attempts | int) }}"
 
 - name: "Compute next attempt number (attempt {{ attempt_number }})"
   ansible.builtin.set_fact:

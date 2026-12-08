@@ -23,7 +23,7 @@
 
 - name: Fail if no syntactically valid playbook was produced
   ansible.builtin.fail:
-    msg: "AI failed to produce a syntactically valid playbook after {{ rhai_max_attempts | default(3) }} attempt(s)."
+    msg: "AI failed to produce a syntactically valid playbook after {{ rhai_max_attempts }} attempt(s)."
   when: not playbook_is_valid
 
 - name: Remove syntax-check candidate file
