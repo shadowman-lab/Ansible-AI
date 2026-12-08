@@ -48,7 +48,7 @@
 
 - name: "Run ansible-playbook --syntax-check (attempt {{ attempt_number }})"
   ansible.builtin.command:
-    cmd: "ansible-playbook --syntax-check {{ rhai_candidate_file }}"
+    cmd: "ansible-playbook --syntax-check -i localhost, {{ rhai_candidate_file }}"
   delegate_to: localhost
   register: syntax_check
   changed_when: false
