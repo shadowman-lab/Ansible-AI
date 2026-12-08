@@ -1,15 +1,16 @@
 ---
-- name: Remediate httpd configuration
+- name: Remediate httpd.conf on datadog.shadowman.dev
   hosts: datadog.shadowman.dev
-  become: true
+
   tasks:
-    - name: Copy httpd configuration file
+    - name: Copy httpd.conf
       ansible.builtin.copy:
         src: httpd.conf
         dest: /etc/httpd/conf/httpd.conf
         owner: root
         group: root
         mode: '0644'
+
     - name: Restart httpd service
       ansible.builtin.service:
         name: httpd
