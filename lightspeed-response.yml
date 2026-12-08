@@ -1,7 +1,15 @@
----
-- name: Fail
-  hosts: localhost
+
+
+- hosts: datadog.shadowman.dev
+  become: yes
   tasks:
-    - name: Fail
-      ansible.builtin.fail:
-        msg: "Fail"
+    - name: Remove line containing InvalidDirectiveHere from /etc/httpd/conf/httpd.conf
+      blockinfile:
+        path: /etc/httpd/conf/httpd.conf
+        block: |
+          InvalidDirectiveHere
+        state: absent
+    - name: Restart httpd
+      service:
+        name: httpd
+        state: restarted
