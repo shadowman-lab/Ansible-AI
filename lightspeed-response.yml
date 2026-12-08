@@ -1,9 +1,9 @@
 ---
-- name: Remediate httpd.conf
+- name: Remediate httpd configuration
   hosts: datadog.shadowman.dev
   become: true
   tasks:
-    - name: Copy httpd.conf
+    - name: Copy httpd.conf file
       ansible.builtin.copy:
         src: httpd.conf
         dest: /etc/httpd/conf/httpd.conf
