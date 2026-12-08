@@ -1,17 +1,19 @@
 ---
 - hosts: datadog.shadowman.dev
-  become: yes
+  remote_user: <your_remote_user>
   tasks:
-    - name: Copy httpd.conf file
-      copy:
-        src: httpd.conf
-        dest: /etc/httpd/conf/httpd.conf
-        owner: root
-        group: root
-        mode: '0644'
-        backup: yes
+  - name: Copy httpd.conf
+    copy:
+      src: /path/to/httpd.conf
+      dest: /etc/httpd/conf/httpd.conf
+      owner: root
+      group: root
+      mode: '0644'
+    become: yes
 
-    - name: Restart httpd service
-      service:
-        name: httpd
-        state: restarted
+  - name: Restart httpd
+    service:
+      name: httpd
+      state: restarted
+      enabled: yes
+    become: yes
