@@ -9,14 +9,36 @@
       Content-Type: "application/json"
       Authorization: "Bearer {{ api_token }}"
     body:
-      prompt: 'You are a technical expert specializing in Ansible and RHEL and your job  is to carefully follow the given instructions to generate the required playbook
-        * make sure to apply those restriction and follow them directly and dont skip any of them:
-        output with no introduction, no explaintation, only code
-        DONT MAKE ANY MISTAKES, check if you did any
-        only return ansible code in yaml, without, the yaml code snippet and nothing else.
-        Do not add in a remote user. And ensure you use FQCN
-        no DOCUMENATION IN THE OUTPUT: {{ lightspeed_prompt }} on host {{ vm_name }}'
+      prompt: |
+        You are an Ansible automation expert generating a remediation playbook for RHEL systems.
+
+        ### Output format rules (follow exactly):
+        - Output ONLY the raw YAML playbook. No introduction, no explanation, no markdown code fences, no comments.
+        - Use fully qualified collection names (FQCN) for every module, e.g. ansible.builtin.copy, ansible.builtin.service.
+        - Only use parameters that are part of that module's official, documented argument list. Do not invent or guess parameter names.
+        - Do not set a remote_user or become_user.
+
+        ### Example of the exact style and parameter usage expected:
+        - name: Example remediation
+          hosts: example.host.com
+          become: true
+          tasks:
+            - name: Copy a configuration file
+              ansible.builtin.copy:
+                src: example.conf
+                dest: /etc/example/example.conf
+                owner: root
+                group: root
+                mode: '0644'
+            - name: Restart a service
+              ansible.builtin.service:
+                name: example
+                state: restarted
+
+        ### Task:
+        {{ lightspeed_prompt }} on host {{ vm_name }}
       max_tokens: "{{ max_tokens | default('500') }}"
+      temperature: 0.2
       model: "{{ ai_model }}"
     body_format: json
     return_content: true
