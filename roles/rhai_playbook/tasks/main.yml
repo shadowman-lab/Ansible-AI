@@ -14,6 +14,7 @@
         output with no introduction, no explaintation, only code
         DONT MAKE ANY MISTAKES, check if you did any
         only return ansible code in yaml, without, the yaml code snippet and nothing else.
+        Do not add in a remote user. And ensure you use FQCN
         no DOCUMENATION IN THE OUTPUT: {{ lightspeed_prompt }} on host {{ vm_name }}'
       max_tokens: "{{ max_tokens | default('500') }}"
       model: "{{ ai_model }}"
