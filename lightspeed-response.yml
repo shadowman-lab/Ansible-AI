@@ -1,18 +1,15 @@
 ---
-- name: Copy httpd.conf and restart httpd service
-  hosts: datadog.shadowman.dev
-
+- hosts: datadog.shadowman.dev
+  gather_facts: no
   tasks:
-    - name: Copy httpd.conf file
-      copy:
-        src: httpd.conf
-        dest: /etc/httpd/conf/httpd.conf
+    - copy:
+        src: /home/work/http_ansibleThroughput/httpd.conf
+        dest: /etc/httpd/httpd.conf
+        mode: '0644'
         owner: root
         group: root
-        mode: '0644'
-        backups: yes
+      become: yes
 
-    - name: Restart httpd service
-      service:
+    - systemd:
         name: httpd
         state: restarted
