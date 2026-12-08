@@ -6,6 +6,16 @@
     extracted_playbook: ""
     rhai_candidate_file: "/tmp/home/ai/.lightspeed-candidate.yml"
 
+- name: Sync with Gitrepo
+  ansible.builtin.git:
+    repo: git@github.com:shadowman-lab/Ansible-AI.git
+    dest: /tmp/home/ai
+    version: main
+    accept_newhostkey: true
+    key_file: "{{ cert_key_file }}"
+  delegate_to: localhost
+  run_once: true
+
 - name: Generate and syntax-check playbook, retrying while invalid
   ansible.builtin.include_tasks: generate_playbook_attempt.yml
   vars:
@@ -21,16 +31,6 @@
     path: "{{ rhai_candidate_file }}"
     state: absent
   delegate_to: localhost
-
-- name: Sync with Gitrepo
-  ansible.builtin.git:
-    repo: git@github.com:shadowman-lab/Ansible-AI.git
-    dest: /tmp/home/ai
-    version: main
-    accept_newhostkey: true
-    key_file: "{{ cert_key_file }}"
-  delegate_to: localhost
-  run_once: true
 
 - name: Save validated playbook to file
   ansible.builtin.copy:
