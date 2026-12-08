@@ -1,67 +1,26 @@
 ---
 
-- name: Send POST request using uri module to create playbook
-  ansible.builtin.uri:
-    url: "{{ ai_url }}/v1/completions"
-    method: POST
-    headers:
-      accept: "application/json"
-      Content-Type: "application/json"
-      Authorization: "Bearer {{ api_token }}"
-    body:
-      prompt: 'You are a technical expert specializing in Ansible and RHEL and your job  is to carefully follow the given instructions to generate the required playbook
-        * make sure to apply those restriction and follow them directly and dont skip any of them:
-        output with no introduction, no explaintation, only code
-        DONT MAKE ANY MISTAKES, check if you did any
-        only return ansible code in yaml, without, the yaml code snippet and nothing else.
-        Do not add in a remote user. And ensure you use FQCN
-        no DOCUMENATION IN THE OUTPUT: {{ lightspeed_prompt }} on host {{ vm_name }}'
-      max_tokens: "{{ max_tokens | default('500') }}"
-      model: "{{ ai_model }}"
-    body_format: json
-    return_content: true
-    status_code: 200
-    timeout: 60
-  register: responseplaybook
-  no_log: true
-
-- name: Debug response
-  ansible.builtin.debug:
-    msg: "{{ responseplaybook.json }}"
-
-- name: Strip markdown fences and any leading prose from the AI response
+- name: Reset playbook generation state
   ansible.builtin.set_fact:
-    extracted_playbook: >-
-      {{ responseplaybook.json.choices[0].text
-         | regex_replace('```ya?ml', '')
-         | regex_replace('```', '')
-         | regex_search('(?s)(?:^|\n)(?:---|- name:|- hosts:).*')
-         | default('', true)
-         | trim }}
+    playbook_is_valid: false
+    extracted_playbook: ""
+    rhai_candidate_file: "/tmp/home/ai/.lightspeed-candidate.yml"
 
-- name: Validate that the response is a well-formed Ansible playbook
-  block:
-    - name: Parse extracted content as YAML
-      ansible.builtin.set_fact:
-        parsed_playbook: "{{ extracted_playbook | from_yaml }}"
+- name: Generate and syntax-check playbook, retrying while invalid
+  ansible.builtin.include_tasks: generate_playbook_attempt.yml
+  vars:
+    attempt_number: 1
 
-    - name: Fail if the parsed content is not a non-empty list of plays
-      ansible.builtin.fail:
-        msg: "AI response did not contain a valid Ansible playbook (expected a non-empty list of plays)."
-      when: >-
-        parsed_playbook is not sequence
-        or parsed_playbook is mapping
-        or parsed_playbook is string
-        or (parsed_playbook | length) == 0
+- name: Fail if no syntactically valid playbook was produced
+  ansible.builtin.fail:
+    msg: "AI failed to produce a syntactically valid playbook after {{ rhai_max_attempts | default(3) }} attempt(s)."
+  when: not playbook_is_valid
 
-    - name: Fail if any play is missing the required 'hosts' key
-      ansible.builtin.fail:
-        msg: "AI response contains a play missing the required 'hosts' key."
-      when: parsed_playbook | selectattr('hosts', 'undefined') | list | length > 0
-  rescue:
-    - name: Abort - AI did not return a valid playbook
-      ansible.builtin.fail:
-        msg: "Lightspeed response failed YAML validation; refusing to sync an invalid playbook to the Git repo."
+- name: Remove syntax-check candidate file
+  ansible.builtin.file:
+    path: "{{ rhai_candidate_file }}"
+    state: absent
+  delegate_to: localhost
 
 - name: Sync with Gitrepo
   ansible.builtin.git:

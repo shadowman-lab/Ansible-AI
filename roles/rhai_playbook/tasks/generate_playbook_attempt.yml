@@ -1,0 +1,80 @@
+---
+
+- name: "Send POST request using uri module to create playbook (attempt {{ attempt_number }})"
+  ansible.builtin.uri:
+    url: "{{ ai_url }}/v1/completions"
+    method: POST
+    headers:
+      accept: "application/json"
+      Content-Type: "application/json"
+      Authorization: "Bearer {{ api_token }}"
+    body:
+      prompt: 'You are a technical expert specializing in Ansible and RHEL and your job  is to carefully follow the given instructions to generate the required playbook
+        * make sure to apply those restriction and follow them directly and dont skip any of them:
+        output with no introduction, no explaintation, only code
+        DONT MAKE ANY MISTAKES, check if you did any
+        only return ansible code in yaml, without, the yaml code snippet and nothing else.
+        Do not add in a remote user. And ensure you use FQCN
+        no DOCUMENATION IN THE OUTPUT: {{ lightspeed_prompt }} on host {{ vm_name }}'
+      max_tokens: "{{ max_tokens | default('500') }}"
+      model: "{{ ai_model }}"
+    body_format: json
+    return_content: true
+    status_code: 200
+    timeout: 60
+  register: responseplaybook
+  no_log: true
+
+- name: "Debug response (attempt {{ attempt_number }})"
+  ansible.builtin.debug:
+    msg: "{{ responseplaybook.json }}"
+
+- name: "Strip markdown fences and any leading prose from the AI response (attempt {{ attempt_number }})"
+  ansible.builtin.set_fact:
+    extracted_playbook: >-
+      {{ responseplaybook.json.choices[0].text
+         | regex_replace('```ya?ml', '')
+         | regex_replace('```', '')
+         | regex_search('(?s)(?:^|\n)(?:---|- name:|- hosts:).*')
+         | default('', true)
+         | trim }}
+
+- name: "Write candidate playbook for syntax check (attempt {{ attempt_number }})"
+  ansible.builtin.copy:
+    content: "{{ extracted_playbook }}"
+    dest: "{{ rhai_candidate_file }}"
+    mode: '0644'
+  delegate_to: localhost
+
+- name: "Run ansible-playbook --syntax-check (attempt {{ attempt_number }})"
+  ansible.builtin.command:
+    cmd: "ansible-playbook --syntax-check {{ rhai_candidate_file }}"
+  delegate_to: localhost
+  register: syntax_check
+  changed_when: false
+  failed_when: false
+
+- name: "Report syntax errors (attempt {{ attempt_number }})"
+  ansible.builtin.debug:
+    msg: "{{ syntax_check.stderr_lines | default([]) + syntax_check.stdout_lines | default([]) }}"
+  when: syntax_check.rc != 0
+
+- name: "Mark playbook as valid (attempt {{ attempt_number }})"
+  ansible.builtin.set_fact:
+    playbook_is_valid: true
+  when: syntax_check.rc == 0
+
+- name: "Decide whether to retry (attempt {{ attempt_number }})"
+  ansible.builtin.set_fact:
+    rhai_should_retry: "{{ syntax_check.rc != 0 and (attempt_number | int) < (rhai_max_attempts | default(3) | int) }}"
+
+- name: "Compute next attempt number (attempt {{ attempt_number }})"
+  ansible.builtin.set_fact:
+    rhai_next_attempt: "{{ attempt_number | int + 1 }}"
+  when: rhai_should_retry | bool
+
+- name: "Retry playbook generation (next attempt)"
+  ansible.builtin.include_tasks: generate_playbook_attempt.yml
+  vars:
+    attempt_number: "{{ rhai_next_attempt }}"
+  when: rhai_should_retry | bool
