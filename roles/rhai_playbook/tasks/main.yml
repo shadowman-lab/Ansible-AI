@@ -28,6 +28,40 @@
   ansible.builtin.debug:
     msg: "{{ responseplaybook.json }}"
 
+- name: Strip markdown fences and any leading prose from the AI response
+  ansible.builtin.set_fact:
+    extracted_playbook: >-
+      {{ responseplaybook.json.choices[0].text
+         | regex_replace('```ya?ml', '')
+         | regex_replace('```', '')
+         | regex_search('(?s)(?:^|\n)(?:---|- name:|- hosts:).*')
+         | default('', true)
+         | trim }}
+
+- name: Validate that the response is a well-formed Ansible playbook
+  block:
+    - name: Parse extracted content as YAML
+      ansible.builtin.set_fact:
+        parsed_playbook: "{{ extracted_playbook | from_yaml }}"
+
+    - name: Fail if the parsed content is not a non-empty list of plays
+      ansible.builtin.fail:
+        msg: "AI response did not contain a valid Ansible playbook (expected a non-empty list of plays)."
+      when: >-
+        parsed_playbook is not sequence
+        or parsed_playbook is mapping
+        or parsed_playbook is string
+        or (parsed_playbook | length) == 0
+
+    - name: Fail if any play is missing the required 'hosts' key
+      ansible.builtin.fail:
+        msg: "AI response contains a play missing the required 'hosts' key."
+      when: parsed_playbook | selectattr('hosts', 'undefined') | list | length > 0
+  rescue:
+    - name: Abort - AI did not return a valid playbook
+      ansible.builtin.fail:
+        msg: "Lightspeed response failed YAML validation; refusing to sync an invalid playbook to the Git repo."
+
 - name: Sync with Gitrepo
   ansible.builtin.git:
     repo: git@github.com:shadowman-lab/Ansible-AI.git
@@ -38,29 +72,11 @@
   delegate_to: localhost
   run_once: true
 
-- name: Save formatted YAML response to file
+- name: Save validated playbook to file
   ansible.builtin.copy:
-    content: "{{ responseplaybook.json.choices[0].text }}"
+    content: "{{ extracted_playbook }}"
     dest: "/tmp/home/ai/lightspeed-response.yml"
     mode: '0644'
-
-- name: Make sure yaml isn't there
-  ansible.builtin.lineinfile:
-    path: /tmp/home/ai/lightspeed-response.yml
-    state: absent
-    regexp: "```yaml"
-
-- name: Make sure code lines aren't there
-  ansible.builtin.lineinfile:
-    path: /tmp/home/ai/lightspeed-response.yml
-    state: absent
-    regexp: "```"
-
-- name: Make sure dashes aren't there
-  ansible.builtin.lineinfile:
-    path: /tmp/home/ai/lightspeed-response.yml
-    state: absent
-    regexp: "---"
 
 - name: Update git repo with resolution playbook
   ansible.builtin.shell: git add -A && git commit -m "Synching new Lightspeed playbook" && git config --global core.sshCommand 'ssh -i {{ cert_key_file }} -F /dev/null'
