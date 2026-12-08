@@ -1,15 +1,19 @@
+:
 
-
-- hosts: datadog.shadowman.dev
-  become: yes
+- name: Copy httpd.conf and restart httpd service
+  hosts: datadog.shadowman.dev
   tasks:
-    - name: Remove line containing InvalidDirectiveHere from /etc/httpd/conf/httpd.conf
-      blockinfile:
-        path: /etc/httpd/conf/httpd.conf
-        block: |
-          InvalidDirectiveHere
-        state: absent
-    - name: Restart httpd
+    - name: Copy httpd.conf
+      copy:
+        src: httpd.conf
+        dest: /etc/httpd/conf/httpd.conf
+        owner: root
+        group: root
+        mode: '0644'
+        backup: yes
+
+    - name: Restart httpd service
       service:
         name: httpd
         state: restarted
+
