@@ -1,19 +1,18 @@
----
-- hosts: datadog.shadowman.dev
-  remote_user: <your_remote_user>
+- name: Copy httpd.conf and restart httpd service
+  hosts: datadog.shadowman.dev
+  become: yes
   tasks:
-  - name: Copy httpd.conf
-    copy:
-      src: /path/to/httpd.conf
-      dest: /etc/httpd/conf/httpd.conf
-      owner: root
-      group: root
-      mode: '0644'
-    become: yes
+    - name: Copy httpd.conf file
+      ansible.builtin.copy:
+        src: httpd.conf
+        dest: /etc/httpd/conf/httpd.conf
+        owner: root
+        group: root
+        mode: '0644'
+      during: deployment
 
-  - name: Restart httpd
-    service:
-      name: httpd
-      state: restarted
-      enabled: yes
-    become: yes
+    - name: Restart httpd service
+      ansible.builtin.service:
+        name: httpd
+        state: restarted
+      during: deployment
