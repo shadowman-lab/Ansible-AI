@@ -1,15 +1,25 @@
 ---
-- hosts: datadog.shadowman.dev
-  gather_facts: no
+- name: Ensure httpd.conf exists and restart httpd service
+  hosts: datadog.shadowman.dev
+  vars:
+    httpd_conf_file: "/etc/httpd/conf/httpd.conf"
   tasks:
-    - copy:
-        src: /home/work/http_ansibleThroughput/httpd.conf
-        dest: /etc/httpd/httpd.conf
-        mode: '0644'
-        owner: root
-        group: root
-      become: yes
+  - name: Copy httpd.conf from control node to target host
+    copy:
+      src: "{{ ansible_user_dir }}/httpd.conf"
+      dest: "{{ httpd_conf_file }}"
+      owner: root
+      group: root
+      mode: "0644"
+      remote_src: yes
+      when: ansible_check_mode or ansible_user_dir
+          | basename
+          | basename
+          | basename
+          | has_file
+      notify: Restart httpd service
 
-    - systemd:
-        name: httpd
-        state: restarted
+  - name: Restart httpd service
+    service:
+      name: httpd
+      state: restarted
