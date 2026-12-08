@@ -22,7 +22,7 @@
         ### Example of the exact style and parameter usage expected:
         - name: Example remediation
           hosts: example.host.com
-          become: true
+
           tasks:
             - name: Copy a configuration file
               ansible.builtin.copy:
@@ -31,6 +31,7 @@
                 owner: root
                 group: root
                 mode: '0644'
+
             - name: Restart a service
               ansible.builtin.service:
                 name: example
